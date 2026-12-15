@@ -26,7 +26,12 @@
       await new Promise((r) => setTimeout(r, 300));
     }
     if (!sec) return null;
-    const val = (label) => ((sec.match(new RegExp("\\n" + label + "\\s*\\n\\s*([^\\n]*)", "i")) || [])[1] || "").trim();
+    // An empty field has no line of its own, so the next label would be read as its value: skip labels.
+    const LABEL = /^(name|phone( number)?|e-?mail|country|city|town|area|state|address ?\d?|apartment( number)?|national address|post ?code|postal code|coordinates|notes?)$/i;
+    const val = (label) => {
+      const v = ((sec.match(new RegExp("\\n" + label + "\\s*\\n\\s*([^\\n]*)", "i")) || [])[1] || "").trim();
+      return LABEL.test(v) ? "" : v;
+    };
     const fromField = tidy(val("NATIONAL ADDRESS"));
     let code = isCode(fromField) ? fromField : "";
     if (!code && /saudi|^K?SA$/i.test(val("COUNTRY"))) { const m = sec.toUpperCase().match(/\b[A-Z]{4}\s?\d{4}\b/); if (m) code = m[0].replace(/\s/g, ""); }

@@ -10,6 +10,7 @@ Open a KSA order at `business-ae-beta.quiqup.com/order/<id>` and click the green
 
 - **The order has a code** like `ABCD1234`: the full address from Google appears by itself. There is no search button. **Re-scan** looks it up again.
 - **Find national address** (no code, but Address 1 has text): searches that text, up to 4 ways. The code must end with the address's building number. With no building number, only a code in Google's map card counts.
+- **National address first:** if the order has a code, Address 1 is not used for the search, even when it is empty. Address 1 is searched only when there is no code.
 - **One format**, from English or Arabic results: code, building and street, additional number, district, city, postal code.
 - **Add to Address 1**, or **Save address + national address** when the code was found from the address.
 
