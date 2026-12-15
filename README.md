@@ -8,12 +8,12 @@ It has the same KSA logic as [Quiqi](https://github.com/husseinnasereddine-lang/
 
 Open a KSA order at `business-ae-beta.quiqup.com/order/<id>` and click the green Quiqi icon.
 
-- **Search** (the order has a code like `ABCD1234`): gets the full address from Google, with no new tab.
+- **The order has a code** like `ABCD1234`: the full address from Google appears by itself. There is no search button. **Re-scan** looks it up again.
 - **Find national address** (no code, but Address 1 has text): searches that text, up to 4 ways. The code must end with the address's building number. With no building number, only a code in Google's map card counts.
 - **One format**, from English or Arabic results: code, building and street, additional number, district, city, postal code.
-- **Save to Address 1**, or **Save address + national address** when the code was found from the address.
+- **Add to Address 1**, or **Save address + national address** when the code was found from the address.
 
-**Check the address before you click Save.** One click replaces the receiver's Address 1. Address 2, apartment, town, country and map pin stay as they are. The popup shows what Address 1 was before.
+**Check the address before you add it.** One click replaces the receiver's Address 1. Address 2, apartment, town, country and map pin stay as they are. The popup shows what Address 1 was before.
 
 It won't save when Quiqdash has the receiver's Edit greyed out, or when the order is In Transit, Out for delivery, Delivered, Cancelled or Returned.
 
@@ -30,8 +30,8 @@ It can be installed next to Quiqi.
 ## Privacy
 
 - Uses your own Quiqdash login. There are no API keys.
-- Sends only the national address code, or the Address 1 text and city, to Google Search, and only when you click a search button.
-- Changes an order only when you click Save.
+- Sends only the national address code, or the Address 1 text and city, to Google Search, when you open Quiqi KSA on an order with a code, or click **Find national address**.
+- Changes an order only when you click the add or save button.
 
 ## Files
 
@@ -47,4 +47,4 @@ The current Quiqi also keeps its KSA box, so a fix to the KSA logic has to be ma
 
 - Google gives no code for an address without a building number, or for a map pin alone.
 - Quiqdash ignores a separate postal code, so it stays at the end of Address 1.
-- If Google asks for a robot check, open the linked search, do the check, then search again.
+- If Google asks for a robot check, open the linked search, do the check, then click **Re-scan** (or **Search again** when the order has no code).

@@ -14,6 +14,7 @@ body { margin: 0; width: 360px; background: var(--bg); color: var(--text); font:
 .sub { font-size: 11.5px; margin-top: 1px; }
 .rescan { margin-left: auto; background: rgba(0,0,0,.2); border: 0; color: #fff; border-radius: 8px; padding: 5px 9px; font: inherit; font-size: 12px; cursor: pointer; transition: background .15s, transform .1s; }
 .rescan:hover { background: rgba(0,0,0,.32); }
+.rescan:disabled { opacity: .55; cursor: default; }
 .rescan:active { transform: scale(.92); }
 .main { padding: 4px 14px 14px; }
 .foot { font-size: 10.5px; color: var(--muted); margin-top: 10px; }

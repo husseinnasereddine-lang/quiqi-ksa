@@ -107,10 +107,9 @@
   function render(rcv, result, busy) {
     let h = `<div class="card"><div class="h">Receiver address</div>`;
     h += `<div class="who">${esc(rcv.name || "Receiver")}${rcv.city ? " · " + esc(rcv.city) : ""}</div>`;
-    const saveLabel = result && result.fromAddress ? "Save address + national address" : "Save to Address 1";
+    const saveLabel = result && result.fromAddress ? "Save address + national address" : "Add to Address 1";
     if (rcv.code) {
-      h += `<div class="row"><span class="code">${esc(rcv.code)}</span>
-          <button id="ksaGo" ${busy ? "disabled" : ""}>${busy ? "Searching…" : result ? "Search again" : "Search"}</button></div>`;
+      h += `<div class="row"><span class="code">${esc(rcv.code)}</span></div>`;
     } else {
       h += `<div class="note">No national address on this order. Address 1:</div><div class="addr">${esc(rcv.address1)}</div>
           <div class="row"><button id="ksaGo" ${busy ? "disabled" : ""}>${busy ? "Searching…" : result ? "Search again" : "Find national address"}</button></div>`;
@@ -157,23 +156,26 @@
   const cacheKey = (rcv) => (rcv.code ? "ksa:" + rcv.code : "ksa-rev:" + rcv.address1);
 
   async function search(rcv) {
+    const rescan = document.getElementById("rescan");
+    rescan.disabled = true; // one search at a time
     render(rcv, null, true);
     let result;
     try { result = rcv.code ? await lookup(rcv.code) : await reverseLookup(rcv); }
     catch (e) { result = { ok: false, error: "Quiqi KSA couldn't search (" + (e.message || e) + ").", searchUrl: googleUrl(rcv.code || rcv.address1) }; }
     await chrome.storage.session.set({ [cacheKey(rcv)]: result });
     render(rcv, result, false);
+    rescan.disabled = false;
   }
 
   const googleUrl = (code) => "https://www.google.com/search?hl=en&q=" + encodeURIComponent(code);
 
   // Gets Google's results page for the code without opening any tab, and reads the address
-  // from it. One request per click on Search.
+  // from it. One request each time an order with a code is opened (then remembered until Chrome closes).
   async function lookup(code) {
     const url = googleUrl(code);
     const res = await fetch(url, { credentials: "include" });
     if (/\/sorry\//.test(res.url) || res.status === 429) {
-      return { ok: false, error: "Google wants to check you're not a robot. Open the search, do the check, then click Search again.", searchUrl: url };
+      return { ok: false, error: "Google wants to check you're not a robot. Open the search, do the check, then click Re-scan.", searchUrl: url };
     }
     if (!res.ok) return { ok: false, error: "Google answered with an error (" + res.status + ").", searchUrl: url };
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
@@ -322,7 +324,7 @@
     head("•_•", sub);
   }
 
-  async function readOrder() {
+  async function readOrder(fresh) {
     box.innerHTML = `<div class="loading">Reading the receiver<span class="dots"></span><div class="skel"><i></i><i></i><i></i></div></div>`;
     head("•ᴗ•", "Reading this order…", true);
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -337,10 +339,13 @@
     if (!rcv.code && !ksa) return message("This order's receiver isn't in Saudi Arabia, so there's nothing to do here.", "Not a KSA order");
     if (!rcv.code && String(rcv.address1 || "").trim().length <= 3) return message("This receiver has no national address code and no Address 1 to search.", "Nothing to search");
     const saved = (await chrome.storage.session.get(cacheKey(rcv)))[cacheKey(rcv)];
-    render(rcv, saved && saved.ok ? saved : null, false);
     head("^ᴗ^", "Order " + tab.url.match(/\/order\/(\d+)/)[1]);
+    const known = !fresh && saved && saved.ok ? saved : null;
+    // With a national address code the search starts by itself. Without one, the agent starts it.
+    if (rcv.code && !known) return search(rcv);
+    render(rcv, known, false);
   }
 
-  document.getElementById("rescan").onclick = readOrder;
+  document.getElementById("rescan").onclick = () => readOrder(true);
   readOrder();
 })();
