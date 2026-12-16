@@ -175,19 +175,24 @@
   const googleUrl = (code) => "https://www.google.com/search?hl=en&q=" + encodeURIComponent(code);
 
   // Gets Google's results page for the code without opening any tab, and reads the address
-  // from it. One request each time an order with a code is opened (then remembered until Chrome closes).
+  // from it. One request each time an order with a code is opened (then remembered until Chrome closes),
+  // or two when the code alone finds nothing: for some codes Google only shows its map card when
+  // "Saudi Arabia" is added ("KSA" or the city name don't work).
   async function lookup(code) {
-    const url = googleUrl(code);
-    const res = await fetch(url, { credentials: "include" });
-    if (/\/sorry\//.test(res.url) || res.status === 429) {
-      return { ok: false, error: "Google wants to check you're not a robot. Open the search, do the check, then click Re-scan.", searchUrl: url };
+    let url;
+    for (const q of [code, code + " Saudi Arabia"]) {
+      url = googleUrl(q);
+      const res = await fetch(url, { credentials: "include" });
+      if (/\/sorry\//.test(res.url) || res.status === 429) {
+        return { ok: false, error: "Google wants to check you're not a robot. Open the search, do the check, then click Re-scan.", searchUrl: url };
+      }
+      if (!res.ok) return { ok: false, error: "Google answered with an error (" + res.status + ").", searchUrl: url };
+      const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+      const found = readAddress(toLines(doc), code);
+      // Quiqdash's address save ignores a separate postal code,
+      // so the postal code stays at the end of the address, after the city, and is saved with Address 1.
+      if (found) { const f = formatKsa(found.address, code); return { ok: true, code, address: f.postcode ? f.address + " " + f.postcode : f.address, source: found.source }; }
     }
-    if (!res.ok) return { ok: false, error: "Google answered with an error (" + res.status + ").", searchUrl: url };
-    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
-    const found = readAddress(toLines(doc), code);
-    // Quiqdash's address save ignores a separate postal code,
-    // so the postal code stays at the end of the address, after the city, and is saved with Address 1.
-    if (found) { const f = formatKsa(found.address, code); return { ok: true, code, address: f.postcode ? f.address + " " + f.postcode : f.address, source: found.source }; }
     return { ok: false, error: "Google didn't show an address for " + code + ".", searchUrl: url };
   }
 
@@ -287,10 +292,12 @@
     const C = code.toUpperCase();
     const clean = (s) => s.replace(/\s*Read more\s*$/i, "").replace(/\s+/g, " ").replace(/[.\s]+$/, "").trim();
     // 1. Google's own map card: "Map results", a title line (a street, or just the code), then the
-    //    address line with the postal code. The code may be in either line.
+    //    address line with the postal code. The code may be in either line, but it must be in the card:
+    //    a card without it is some other place.
     const mi = lines.findIndex((l) => /^(Map results|نتائج الخريطة)$/i.test(l));
-    if (mi >= 0) {
-      const end = Math.min(mi + 7, lines.length);
+    let end = Math.min(mi + 7, lines.length);
+    for (let i = mi + 1; mi >= 0 && i < end; i++) if (/^(Web results|نتائج الويب)$/i.test(lines[i])) end = i;
+    if (mi >= 0 && lines.slice(mi + 1, end).some((l) => l.toUpperCase().includes(C))) {
       let k = -1;
       for (let i = mi + 1; i < end && k < 0; i++) if (/\b\d{5}\b/.test(lines[i])) k = i;
       for (let i = mi + 1; i < end && k < 0; i++) if (lines[i].toUpperCase().includes(C) && lines[i].toUpperCase() !== C) k = i;
